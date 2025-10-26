@@ -1,6 +1,6 @@
 import pygame
 from circleshape import CircleShape
-from constants import PLAYER_TURN_SPEED, PLAYER_SPEED  
+from constants import SCREEN_WIDTH, SCREEN_HEIGHT, PLAYER_TURN_SPEED, PLAYER_SPEED
 
 
 class Player(CircleShape):
@@ -19,24 +19,44 @@ class Player(CircleShape):
     def draw(self, screen):
         pygame.draw.polygon(screen, "white", self.triangle(), 2)
 
-    def rotate(self, dt):
-        self.rotation += PLAYER_TURN_SPEED * dt  # Assuming PLAYER_TURN_SPEED is 300
+    def rotate(self, amount):
+        # amount in degrees
+        self.rotation += amount
 
     def update(self, dt):
         keys = pygame.key.get_pressed()
 
-        if keys[pygame.K_a]:
-            self.rotate(-dt)
-        if keys[pygame.K_d]:
-            self.rotate(dt)
-        if keys[pygame.K_w]:
-            self.move(dt)
-        if keys[pygame.K_s]:
-            self.move(-dt)
-    
-    def move(self, dt):
-        direction = pygame.Vector2(0, 1).rotate(self.rotation)
-        self.position += direction * PLAYER_SPEED * dt  # Assuming PLAYER_SPEED is 200
+        # support both WASD and arrow keys for rotation/thrust
+        if keys[pygame.K_a] or keys[pygame.K_LEFT]:
+            # rotate left
+            self.rotation += PLAYER_TURN_SPEED * dt
+        if keys[pygame.K_d] or keys[pygame.K_RIGHT]:
+            # rotate right
+            self.rotation -= PLAYER_TURN_SPEED * dt
+
+        # thrust forward (W or Up)
+        if keys[pygame.K_w] or keys[pygame.K_UP]:
+            forward = pygame.Vector2(0, -1).rotate(self.rotation)
+            self.velocity += forward * PLAYER_SPEED * dt
+
+        # optional reverse (S or Down)
+        if keys[pygame.K_s] or keys[pygame.K_DOWN]:
+            backward = pygame.Vector2(0, 1).rotate(self.rotation)
+            self.velocity += backward * PLAYER_SPEED * dt
+
+        # integrate position
+        self.position += self.velocity * dt
+
+        # screen wrapping
+        if self.position.x < 0:
+            self.position.x += SCREEN_WIDTH
+        elif self.position.x > SCREEN_WIDTH:
+            self.position.x -= SCREEN_WIDTH
+
+        if self.position.y < 0:
+            self.position.y += SCREEN_HEIGHT
+        elif self.position.y > SCREEN_HEIGHT:
+            self.position.y -= SCREEN_HEIGHT
 
 
         
